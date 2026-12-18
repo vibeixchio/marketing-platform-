@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shadow
 
-## Getting Started
+AI marketing platform for startups, solo founders, and small teams.
 
-First, run the development server:
+## Quick Start
 
+### Prerequisites
+- Node.js 20+
+- Docker & Docker Compose
+- pnpm (optional, npm works too)
+
+### Local Development
+
+1. **Clone and install**
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd shadow
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. **Set up environment**
+```bash
+cp .env.example .env
+# Edit .env with your API keys
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. **Start infrastructure**
+```bash
+docker compose up -d
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. **Run migrations**
+```bash
+npm run db:migrate
+```
 
-## Learn More
+5. **Seed demo data**
+```bash
+npm run db:seed
+```
 
-To learn more about Next.js, take a look at the following resources:
+6. **Start dev server**
+```bash
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Visit http://localhost:3000
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture
 
-## Deploy on Vercel
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for detailed architecture documentation.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Tech Stack
+- **Frontend**: Next.js 15, TypeScript, Tailwind CSS, shadcn/ui, Framer Motion
+- **Backend**: Next.js API routes, tRPC, Drizzle ORM
+- **Database**: PostgreSQL
+- **Queue**: Redis + BullMQ
+- **Auth**: Better Auth
+- **AI**: OpenAI/Anthropic (provider-agnostic)
+- **Email**: Resend
+- **Storage**: Cloudflare R2 (S3-compatible)
+- **Payments**: Stripe
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Key Features
+- ✅ Auth & workspaces with roles
+- ✅ Brand Kit with AI import
+- ✅ AI Content Studio with streaming
+- ✅ Campaign management
+- ✅ Content calendar
+- ✅ Email marketing
+- ✅ Lead capture forms
+- ✅ Link tracking with UTM builder
+- ✅ Analytics dashboard
+- ✅ Asset library
+- ✅ Command palette (Cmd+K)
+
+## Deployment
+
+### Vercel + Neon + Upstash
+
+1. **Database**: Create PostgreSQL on [Neon](https://neon.tech)
+2. **Redis**: Create Redis on [Upstash](https://upstash.com)
+3. **Storage**: Create R2 bucket on [Cloudflare](https://cloudflare.com)
+4. **Deploy**: Push to GitHub and deploy on [Vercel](https://vercel.com)
+
+### Environment Variables for Production
+
+```env
+DATABASE_URL=postgresql://...
+REDIS_URL=redis://...
+OPENAI_API_KEY=sk-...
+RESEND_API_KEY=re_...
+S3_ENDPOINT=https://...
+STRIPE_SECRET_KEY=sk_live_...
+BETTER_AUTH_SECRET=<generate-with-openssl-rand-hex-32>
+NEXT_PUBLIC_APP_URL=https://yourdomain.com
+```
+
+## Development
+
+### Project Structure
+```
+src/
+├── app/              # Next.js App Router
+├── components/       # React components
+│   ├── ui/          # shadcn/ui base components
+│   ├── app-shell/   # Sidebar, top bar, cmdk
+│   ├── features/    # Feature-specific components
+│   └── shared/      # Reusable utilities
+├── lib/             # Core libraries
+│   ├── db/          # Database schema & queries
+│   ├── auth/        # Auth configuration
+│   ├── ai/          # AI provider layer
+│   ├── queue/       # Job queue setup
+│   └── utils/       # Utilities
+├── hooks/           # Custom React hooks
+├── stores/          # Zustand stores
+└── types/           # TypeScript types
+```
+
+### Available Scripts
+```bash
+npm run dev          # Start dev server
+npm run build        # Build for production
+npm run start        # Start production server
+npm run lint         # Run ESLint
+npm run db:migrate   # Run database migrations
+npm run db:seed      # Seed demo data
+```
+
+## Contributing
+
+1. Create a feature branch
+2. Make your changes
+3. Run tests: `npm test`
+4. Submit a PR
+
+## License
+
+MIT
+# marketing-platform-
