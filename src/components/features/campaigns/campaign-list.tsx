@@ -1,0 +1,50 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowUpRight, Calendar, Check, DollarSign, Filter, MoreHorizontal, Plus, Search, Target, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { CampaignForm } from "./campaign-form";
+
+export interface Campaign {
+  id: string;
+  name: string;
+  goal?: string | null;
+  startDate?: Date | string | null;
+  endDate?: Date | string | null;
+  channels: string[];
+  budget?: string | null;
+  status: "draft" | "active" | "paused" | "completed";
+}
+
+interface CampaignListProps { campaigns: Campaign[]; onCreate?: (campaign: Omit<Campaign, "id">) => void; }
+const statusTone = { draft: "bg-neutral-100 text-neutral-600", active: "bg-blue-50 text-blue-700", paused: "bg-amber-50 text-amber-700", completed: "bg-emerald-50 text-emerald-700" };
+const barTone = { draft: "bg-neutral-400", active: "bg-blue-500", paused: "bg-amber-500", completed: "bg-emerald-500" };
+
+export function CampaignList({ campaigns, onCreate }: CampaignListProps) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Campaign["status"] | "all">("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const handleCreate = (data: Omit<Campaign, "id">) => { onCreate?.(data); setIsDialogOpen(false); };
+  const visibleCampaigns = useMemo(() => campaigns.filter((campaign) => (filter === "all" || campaign.status === filter) && campaign.name.toLowerCase().includes(query.toLowerCase())), [campaigns, filter, query]);
+  const activeCount = campaigns.filter((campaign) => campaign.status === "active").length;
+  const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+
+  return <div className="space-y-7">
+    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[.2em] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-blue-500" /> Marketing engine</div><h1 className="text-3xl font-semibold tracking-[-.07em] sm:text-5xl">Campaigns</h1><p className="mt-3 max-w-xl text-sm text-muted-foreground">Plan launches, coordinate channels, and keep every moving part in view.</p></div><Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}><DialogTrigger render={<Button className="h-11 gap-2 rounded-full px-5 shadow-lg shadow-black/10" />}><Plus className="h-4 w-4" /> New campaign</DialogTrigger><DialogContent className="sm:max-w-[540px]"><DialogHeader><DialogTitle>Create campaign</DialogTitle></DialogHeader><CampaignForm onSubmit={handleCreate} onCancel={() => setIsDialogOpen(false)} /></DialogContent></Dialog></div>
+
+    <div className="grid gap-3 sm:grid-cols-3"><Card className="rounded-2xl border-black/10 bg-black text-white"><CardContent className="p-5"><p className="text-xs uppercase tracking-[.16em] text-white/45">Active campaigns</p><p className="mt-5 text-3xl font-semibold tracking-[-.07em]">{activeCount}</p><p className="mt-1 text-xs text-white/45">Currently in motion</p></CardContent></Card><Card className="rounded-2xl border-black/10"><CardContent className="p-5"><p className="text-xs uppercase tracking-[.16em] text-muted-foreground">Total budget</p><p className="mt-5 text-3xl font-semibold tracking-[-.07em]">${campaigns.reduce((total, item) => total + Number(item.budget || 0), 0).toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground">Across all campaigns</p></CardContent></Card><Card className="rounded-2xl border-black/10"><CardContent className="p-5"><p className="text-xs uppercase tracking-[.16em] text-muted-foreground">Channels live</p><p className="mt-5 text-3xl font-semibold tracking-[-.07em]">{new Set(campaigns.flatMap((item) => item.channels)).size}</p><p className="mt-1 text-xs text-muted-foreground">Connected to your plan</p></CardContent></Card></div>
+
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search campaigns" className="pl-9" /></div><div className="flex gap-2 overflow-x-auto pb-1">{(["all", "active", "draft", "paused", "completed"] as const).map((value) => <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} onClick={() => setFilter(value)} className="shrink-0 rounded-full capitalize">{value === "all" ? "All campaigns" : value}</Button>)}<Button variant="outline" size="icon" className="shrink-0 rounded-full" aria-label="Filter campaigns"><Filter className="h-4 w-4" /></Button></div></div>
+
+    {selectedIds.length > 0 && <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"><span><strong>{selectedIds.length}</strong> campaign{selectedIds.length === 1 ? "" : "s"} selected</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" className="rounded-full border-blue-200 bg-white" onClick={() => setSelectedIds([])}>Clear</Button><Button size="sm" className="gap-2 rounded-full" onClick={() => setSelectedIds([])}><Check className="h-3.5 w-3.5" /> Mark reviewed</Button></div></motion.div>}
+
+    {visibleCampaigns.length === 0 ? <Card className="rounded-2xl border-dashed"><CardContent className="flex flex-col items-center justify-center py-16 text-center"><Target className="mb-4 h-10 w-10 text-muted-foreground" /><h3 className="text-lg font-semibold">No campaigns found</h3><p className="mt-2 max-w-sm text-sm text-muted-foreground">Try another search or create a new campaign to get moving.</p></CardContent></Card> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{visibleCampaigns.map((campaign, index) => <motion.div key={campaign.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .05 }} whileHover={{ y: -5 }}><Card className="group h-full rounded-2xl border-black/10 bg-white transition-shadow hover:shadow-xl hover:shadow-black/8"><CardHeader className="pb-3"><div className="mb-3 flex items-center justify-between"><button type="button" aria-label={`Select ${campaign.name}`} aria-pressed={selectedIds.includes(campaign.id)} onClick={() => toggleSelected(campaign.id)} className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${selectedIds.includes(campaign.id) ? "border-blue-600 bg-blue-600 text-white" : "border-black/15 text-transparent hover:border-blue-400"}`}><Check className="h-3.5 w-3.5" /></button><span className="text-[10px] font-medium uppercase tracking-[.16em] text-muted-foreground">{campaign.channels.length} channels</span></div><div className="flex items-start justify-between gap-3"><div className="min-w-0"><CardTitle className="truncate text-lg tracking-[-.04em]">{campaign.name}</CardTitle><CardDescription className="mt-2 line-clamp-2 min-h-10">{campaign.goal || "No goal specified"}</CardDescription></div><Badge className={`shrink-0 border-0 capitalize ${statusTone[campaign.status]}`}><span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${barTone[campaign.status]}`} />{campaign.status}</Badge></div></CardHeader><CardContent className="flex h-[calc(100%-104px)] flex-col justify-between space-y-5"><div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-neutral-50 p-3"><Calendar className="mb-3 h-4 w-4 text-muted-foreground" /><p className="text-xs text-muted-foreground">Start date</p><p className="mt-1 text-sm font-medium">{campaign.startDate ? new Date(campaign.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "TBD"}</p></div><div className="rounded-xl bg-neutral-50 p-3"><DollarSign className="mb-3 h-4 w-4 text-muted-foreground" /><p className="text-xs text-muted-foreground">Budget</p><p className="mt-1 text-sm font-medium">{campaign.budget ? `$${Number(campaign.budget).toLocaleString()}` : "No budget"}</p></div></div><div><div className="mb-2 flex items-center justify-between text-xs"><span className="text-muted-foreground">Campaign readiness</span><span className="font-medium">{campaign.status === "active" ? "78%" : campaign.status === "completed" ? "100%" : "24%"}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-neutral-100"><div className={`h-full rounded-full ${barTone[campaign.status]}`} style={{ width: campaign.status === "active" ? "78%" : campaign.status === "completed" ? "100%" : "24%" }} /></div></div><div className="flex items-center justify-between border-t pt-4"><div className="flex flex-wrap gap-1.5">{campaign.channels.slice(0, 3).map((channel) => <span key={channel} className="rounded-full border border-black/10 px-2 py-1 text-[10px] capitalize text-muted-foreground">{channel}</span>)}</div><DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" />}><MoreHorizontal className="h-4 w-4" /></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Edit campaign</DropdownMenuItem><DropdownMenuItem>View analytics</DropdownMenuItem><DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></CardContent></Card></motion.div>)}</div>}
+  </div>;
+}
